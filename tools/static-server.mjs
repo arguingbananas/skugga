@@ -13,7 +13,12 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 /** @returns {Promise<{server: import("node:http").Server, origin: string}>} */
 export function serve() {
   const server = createServer((req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
+    let path;
+    try {
+      path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
+    } catch {
+      return res.writeHead(400).end(); // malformed %-escape must not crash the server
+    }
     let file = join(ROOT, path);
     if (file !== ROOT && !file.startsWith(ROOT + sep)) return res.writeHead(403).end();
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
